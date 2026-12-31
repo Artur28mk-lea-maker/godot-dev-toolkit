@@ -1,0 +1,60 @@
+"""End-to-end checks through the public CLI with real Godot 4 processes."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ENTRY = ROOT / "tools/coop_tester/coop_tester.py"
+DEMO = ENTRY.parent / "demo"
+GODOT = shutil.which(os.environ.get("GODOT") or "godot4") or shutil.which("godot")
+
+
+@unittest.skipUnless(GODOT, "Godot 4 not installed: live integration tests skipped")
+class LiveGodotTests(unittest.TestCase):
+    def cli(self, *args):
+        result = subprocess.run([sys.executable, str(ENTRY), "--godot", GODOT, "--report", "-", *args],
+                                cwd=ROOT, capture_output=True, text=True, timeout=40)
+        return result.returncode, json.loads(result.stdout)
+
+    def test_all_seat_counts(self):
+        for n in (2, 3, 4):
+            with self.subTest(players=n):
+                code, report = self.cli("--players", str(n))
+                self.assertEqual((code, report["status"]), (0, "PASS"), report["detail"])
+                actors = {e["actor"] for e in report["events"]
+                          if e["data"].get("phase") == "reconnected"}
+                self.assertEqual(actors, {"host", "p1-return", *(f"p{i}" for i in range(2, n))})
+                self.assertIsInstance(report["reconnect"]["old_peer"], int)
+                self.assertIsInstance(report["reconnect"]["new_peer"], int)
+
+    def test_duplicate_negative_control(self):
+        code, report = self.cli("--players", "4", "--inject-duplicate")
+        self.assertEqual((code, report["status"]), (1, "FAIL"), report["detail"])
+        self.assertIn("reconnected/host", report["detail"])
+        self.assertIn('"p1":2', report["detail"])
+
+    def test_project_and_scene_with_expected_state(self):
+        # Exercise the adapter entry point with a fresh standalone project path.
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "sample with spaces"
+            project.mkdir()
+            for file in ("project.godot", "fixture.tscn", "fixture.gd"):
+                shutil.copyfile(DEMO / file, project / file)
+            expected = Path(tmp) / "golden.json"
+            expected.write_text('{"p1": 1, "host": 1}')
+            args = ("--project", str(project), "--scene", "res://fixture.tscn", "--expect", str(expected))
+            code, report = self.cli(*args)
+            self.assertEqual((code, report["status"]), (0, "PASS"), report["detail"])
+            expected.write_text('{"p1": 99, "host": 1}')
+            code, report = self.cli(*args)
+            self.assertEqual((code, report["status"]), (1, "FAIL"), report["detail"])
+            self.assertIn("initial/host", report["detail"])
+
+
+if __name__ == "__main__":
+    unittest.main()

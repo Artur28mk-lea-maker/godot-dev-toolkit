@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "scenario": "reconnect_state",
+  "players": 4,
+  "events": [
+    {
+      "actor": "host",
+      "data": {
+        "event": "ready",
+        "port": 42421
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "joined",
+        "peer": 1951985872,
+        "player": "p2"
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "joined",
+        "peer": 793991970,
+        "player": "p1"
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "joined",
+        "peer": 1034958049,
+        "player": "p3"
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "snapshot",
+        "phase": "initial",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "p3",
+      "data": {
+        "event": "snapshot",
+        "phase": "initial",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "p2",
+      "data": {
+        "event": "snapshot",
+        "phase": "initial",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "p1-first",
+      "data": {
+        "event": "snapshot",
+        "phase": "initial",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "departed",
+        "peer": 793991970,
+        "player": "p1"
+      }
+    },
+    {
+      "actor": "p1-first",
+      "data": {
+        "event": "retired",
+        "player": "p1"
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "joined",
+        "peer": 1303427107,
+        "player": "p1"
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "snapshot",
+        "phase": "reconnected",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "p1-return",
+      "data": {
+        "event": "snapshot",
+        "phase": "reconnected",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "p3",
+      "data": {
+        "event": "snapshot",
+        "phase": "reconnected",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "p2",
+      "data": {
+        "event": "snapshot",
+        "phase": "reconnected",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "complete"
+      }
+    }
+  ],
+  "godot": "4.8.stable.official.6b1d9928d",
+  "reconnect": {
+    "player": "p1",
+    "old_peer": 793991970,
+    "new_peer": 1303427107
+  },
+  "status": "PASS",
+  "detail": "replicas agree; p1 rejoined without changing retained state",
+  "duration_seconds": 1.707
+}

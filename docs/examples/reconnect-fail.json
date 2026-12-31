@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "scenario": "reconnect_state",
+  "players": 4,
+  "events": [
+    {
+      "actor": "host",
+      "data": {
+        "event": "ready",
+        "port": 53889
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "joined",
+        "peer": 455966053,
+        "player": "p3"
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "joined",
+        "peer": 1560929155,
+        "player": "p2"
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "joined",
+        "peer": 1223767743,
+        "player": "p1"
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "snapshot",
+        "phase": "initial",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "p2",
+      "data": {
+        "event": "snapshot",
+        "phase": "initial",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "p3",
+      "data": {
+        "event": "snapshot",
+        "phase": "initial",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "p1-first",
+      "data": {
+        "event": "snapshot",
+        "phase": "initial",
+        "state": {
+          "host": 1,
+          "p1": 1,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "departed",
+        "peer": 1223767743,
+        "player": "p1"
+      }
+    },
+    {
+      "actor": "p1-first",
+      "data": {
+        "event": "retired",
+        "player": "p1"
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "joined",
+        "peer": 163874711,
+        "player": "p1"
+      }
+    },
+    {
+      "actor": "host",
+      "data": {
+        "event": "snapshot",
+        "phase": "reconnected",
+        "state": {
+          "host": 1,
+          "p1": 2,
+          "p2": 1,
+          "p3": 1
+        }
+      }
+    }
+  ],
+  "godot": "4.8.stable.official.6b1d9928d",
+  "reconnect": {
+    "player": "p1",
+    "old_peer": 1223767743,
+    "new_peer": 163874711
+  },
+  "status": "FAIL",
+  "detail": "reconnected/host: state mismatch; expected {\"host\":1,\"p1\":1,\"p2\":1,\"p3\":1}, got {\"host\":1,\"p1\":2,\"p2\":1,\"p3\":1}",
+  "duration_seconds": 1.55
+}

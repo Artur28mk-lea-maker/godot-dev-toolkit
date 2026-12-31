@@ -1,0 +1,6 @@
+{
+  "schema_version": 2,
+  "ship": {"name": "Comet", "shields": "offline"},
+  "inventory": [{"id": "lantern", "qty": 2}],
+  "checkpoint": {"id": "dock"}
+}

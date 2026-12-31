@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "ship": {"name": "Comet", "shields": 3},
+  "inventory": [{"id": "lantern", "qty": 1}]
+}

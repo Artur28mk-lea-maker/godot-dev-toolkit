@@ -1,0 +1,31 @@
+# Godot caches, exports, build products and editor metadata
+.godot/
+.import/
+build/
+exports/
+*.pck
+*.exe
+*.apk
+*.zip
+
+# Python and local QA runs
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+.pytest_cache/
+.coverage
+reports/
+coop-report*.json
+*.log
+
+# Never commit local secrets, editor state or OS metadata.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
