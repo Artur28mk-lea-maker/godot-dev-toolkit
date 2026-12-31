@@ -10,6 +10,12 @@ This is the public plan, not a list of already-shipped tools. **Working MVP** ma
 | 4 | [Scene Doctor](docs/scene-doctor.md) | Planned | Identify the exact scene/resource for a deliberately missing static dependency and avoid flagging a valid fixture. |
 | 5 | [Performance Lab](docs/performance-lab.md) | Planned | Repeat a benchmark scene under fixed settings and compare the distribution to a baseline from the same machine. |
 
+### Public planning issues
+
+- [#1 · Localization Checker](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/1)
+- [#2 · Scene Doctor](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/2)
+- [#3 · Performance Lab](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/3)
+
 ### Before claiming a release
 
 Every tool needs a small redistributable fixture, a command that works from a fresh checkout, at least one deliberately negative example, clear limitations, and evidence from a real run. A downloadable engine, editor plugin, new platform or external project is not supported just because a roadmap mentions it. Priorities can change after people try the working tools.
