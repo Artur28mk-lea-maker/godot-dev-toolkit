@@ -11,7 +11,7 @@ The optional editor plugin puts two checks under **Project → Tools**. It runs 
 
 One check runs at a time. The panel shows at most 8,192 characters. Use the CLI for longer results, a different reference language or machine-readable reports. Results can contain local paths, translation keys and placeholder names. Keep the output private until you have reviewed it. The plugin has no upload feature.
 
-The integration test runs the packaged plugin with a temporary project in the Godot 4.8 headless editor on Windows. It exercises the scene check and CSV selection signal, including a deliberate mismatch. It does not automate clicking through the file chooser.
+The integration test runs the packaged plugin with a temporary project in the Godot 4.7 and 4.8 headless editors on Windows. It exercises the scene check and CSV selection signal, including a deliberate mismatch. It does not automate clicking through the file chooser.
 
 ## Установка
 

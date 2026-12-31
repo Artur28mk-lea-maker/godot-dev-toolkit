@@ -4,7 +4,7 @@ Five offline command-line tools for Godot developers. Reproduce a reconnect bug,
 
 **[Download editor add-on v0.1.0](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/releases/download/v0.1.0/Godot-Dev-Toolkit-Editor-0.1.0.zip)** · [Installation](docs/editor-addon.md) · [Report a bug](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/new)
 
-Check saved scenes and translation CSVs from **Project → Tools**. Requires Python 3.9+ on PATH. Tested on Windows with Godot 4.8. The remaining three tools run from the command line. Use the linked add-on ZIP for installation. GitHub's source archive requires a packaging step.
+Check saved scenes and translation CSVs from **Project → Tools**. Requires Python 3.9+ on PATH. Tested on Windows with Godot 4.7 and 4.8. The remaining three tools run from the command line. Use the linked add-on ZIP for installation. GitHub's source archive requires a packaging step.
 
 [Русский](README.ru.md) · [Roadmap and acceptance criteria](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
