@@ -7,7 +7,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDON = Path("addons/godot_dev_toolkit")
-FILES = (ADDON / "plugin.cfg", ADDON / "plugin.gd", Path("LICENSE"),
+FILES = (ADDON / "plugin.cfg", ADDON / "plugin.gd", ADDON / "README.md", Path("LICENSE"),
          Path("tools/scene-doctor/scene_doctor.py"),
          Path("tools/localization-checker/localization_checker.py"))
 

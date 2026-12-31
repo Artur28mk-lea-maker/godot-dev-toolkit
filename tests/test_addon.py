@@ -24,7 +24,7 @@ class EditorAddon(unittest.TestCase):
     def test_contents_and_no_overwrite(self):
         with zipfile.ZipFile(self.package) as archive:
             self.assertEqual(sorted(archive.namelist()), ["addons/godot_dev_toolkit/" + name for name in (
-                "LICENSE", "localization_checker.py", "plugin.cfg", "plugin.gd", "scene_doctor.py")])
+                "LICENSE", "README.md", "localization_checker.py", "plugin.cfg", "plugin.gd", "scene_doctor.py")])
         original = self.package.read_bytes()
         result = subprocess.run(self.command, cwd=self.work, capture_output=True, timeout=10)
         self.assertNotEqual(result.returncode, 0)

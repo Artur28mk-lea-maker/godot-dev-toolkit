@@ -4,7 +4,7 @@
 
 The optional editor plugin puts two checks under **Project → Tools**. It runs the same Python scripts as the CLI in a background thread. It starts only when you choose a check. Use a trusted checkout and Python 3.9+ on the editor's PATH (`py.exe -3` on Windows, `python3` elsewhere). Restart the editor after changing PATH.
 
-1. From the toolkit root, create the installable ZIP with `python3 scripts/package_addon.py toolkit.zip` or `py -3 scripts/package_addon.py toolkit.zip`. Use a new filename. The ZIP contains five files, including the license and both Python scripts. Copying the bare add-on source directory will omit those scripts.
+1. [Download the v0.1.0 editor ZIP](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/releases/download/v0.1.0/Godot-Dev-Toolkit-Editor-0.1.0.zip). To build from source instead, create the installable ZIP with `python3 scripts/package_addon.py toolkit.zip` or `py -3 scripts/package_addon.py toolkit.zip`. Use a new filename. The ZIP contains six files, including the quick start, license and both Python scripts. Copying the bare add-on source directory will omit those scripts.
 2. Extract into a test project's root. Confirm that `res://addons/godot_dev_toolkit/plugin.cfg` exists. Enable **Godot Dev Toolkit** in **Project Settings → Plugins**.
 3. Save any edits first. Run **Scene Doctor: Check Project** for static file references or **Localization Checker: Choose CSV…** for a translation table. The first locale is the reference. Check the **Output** panel for the result.
 4. Disable the plugin and remove its directory to uninstall it.
@@ -17,7 +17,7 @@ The integration test runs the packaged plugin with a temporary project in the Go
 
 Плагин добавляет две команды в **Проект → Инструменты**. Нужен Python 3.9 или новее в PATH, доступном редактору. В Windows используется `py.exe -3`, на других системах `python3`. После изменения PATH перезапусти редактор.
 
-1. В корне репозитория выполни `py -3 scripts/package_addon.py toolkit.zip` или `python3 scripts/package_addon.py toolkit.zip`. Выбери новое имя архива. В него входят оба скрипта Python, код плагина, настройки и лицензия.
+1. [Скачай ZIP плагина v0.1.0](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/releases/download/v0.1.0/Godot-Dev-Toolkit-Editor-0.1.0.zip). Для самостоятельной сборки в корне репозитория выполни `py -3 scripts/package_addon.py toolkit.zip` или `python3 scripts/package_addon.py toolkit.zip`. Выбери новое имя архива. В него входят оба скрипта Python, код плагина, настройки, инструкция и лицензия.
 2. Распакуй архив в корень тестового проекта и включи **Godot Dev Toolkit** в настройках проекта на вкладке плагинов.
 3. Сохрани правки на диск. **Scene Doctor: Check Project** проверит ссылки в текстовых сценах и ресурсах. **Localization Checker: Choose CSV…** проверит выбранную таблицу переводов относительно первого языка. Результат появится в панели вывода.
 4. Для удаления отключи плагин и удали папку `res://addons/godot_dev_toolkit`.

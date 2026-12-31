@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot Dev Toolkit · Check scene paths and translation CSVs</title>
+<meta name="description" content="Find missing resources and translation errors in the Godot editor. Free, open source, offline. Also test co-op reconnects, saves and headless performance.">
+<link rel="icon" href="brand/icon.png">
+<link rel="canonical" href="https://artur28mk-lea-maker.github.io/godot-dev-toolkit/">
+<meta property="og:title" content="Godot Dev Toolkit">
+<meta property="og:description" content="Find missing scene dependencies and broken placeholders before you ship.">
+<meta property="og:image" content="https://artur28mk-lea-maker.github.io/godot-dev-toolkit/brand/thumbnail.png">
+<meta property="og:url" content="https://artur28mk-lea-maker.github.io/godot-dev-toolkit/">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f2f6ff;background:#0c1527;font:17px/1.55 system-ui,sans-serif}main{width:min(1140px,90%);margin:auto}
+header,footer,nav,header a,.brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap}header,footer{justify-content:space-between;padding:24px 0}header{border-bottom:1px solid #2b3a56}a{color:#9dbfff;text-underline-offset:4px}a:hover{color:white}a:focus-visible{outline:3px solid #fcce7d;outline-offset:5px}
+.brand{font-weight:750;letter-spacing:-.5px;font-size:20px}.brand img{width:48px;height:48px}.hero{display:grid;grid-template-columns:1.06fr 1fr;align-items:center;gap:6%;padding:clamp(36px,7vw,92px) 0}
+h1,h2{line-height:1.06;letter-spacing:-.048em;margin:.36em 0}h1{font-size:clamp(42px,5.4vw,72px)}h2{font-size:clamp(30px,3.5vw,43px)}
+p,small,footer,li{color:#c0cee5}p{max-width:52ch;margin:20px 0}b,strong{color:#edf4ff}small{font-size:14px}.overline{font:700 13px/1.6 ui-monospace,monospace;color:#60f1c1;letter-spacing:1.3px}
+.cta{display:inline-block;background:#58f5bb;color:#071a23;text-decoration:none;padding:14px 20px;font-weight:750;border-radius:9px;margin:9px 0 12px}.cta:hover{color:#081925;background:#a8ffda}
+aside{background:#101e33;border:1px solid #334663;border-radius:18px;overflow:hidden;min-width:0;box-shadow:0 24px 72px #03081155}
+aside h3{font-size:14px;letter-spacing:.03em;margin:0;padding:18px 24px;background:#1c304e}
+article{padding:22px 24px}article+article{border-top:1px solid #334663}article p{font-size:14px;margin:8px 0 0}
+code{font-family:ui-monospace,Consolas,monospace;color:#8be4ff;overflow-wrap:anywhere}pre{font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;color:#ffd491;margin:12px 0 0}
+section{border-top:1px solid #2b3a56;padding:38px 0}li{margin:12px 0}ol{padding-left:24px}.list{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}.list p{font-size:16px;margin-bottom:0}footer{font-size:14px;border-top:1px solid #2b3a56}
+@media(max-width:850px){.hero,.list{grid-template-columns:1fr;gap:24px}.list{gap:0}header,footer{font-size:15px}.brand{font-size:18px}article{padding:18px}h1{max-width:15ch}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><img src="brand/icon.png" alt="">Godot Dev Toolkit</div>
+<nav><a href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/blob/main/docs/editor-addon.md#установка" lang="ru">По-русски</a><a href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit">GitHub ↗</a></nav>
+</header>
+<div class="hero">
+<div>
+<div class="overline">EDITOR ADD-ON &nbsp; / &nbsp; v0.1.0</div>
+<h1>Catch broken paths and translations.</h1>
+<p>Find a missing texture down to the scene and line. See which translation changed a placeholder. Run both checks from <strong>Project → Tools</strong> in Godot.</p>
+<a class="cta" href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/releases/download/v0.1.0/Godot-Dev-Toolkit-Editor-0.1.0.zip">Download editor ZIP ↓</a><br>
+<small>Free · MIT · Requires Python 3.9+ on PATH<br>Tested on Windows with Godot 4.8 and Python 3.13.</small>
+</div>
+<aside aria-label="Sample diagnostics">
+<h3>Example findings from the bundled test projects</h3>
+<article>
+<b>Scene Doctor</b>
+<pre>"res://main.tscn":3 missing "res://textures/stripe.tres"</pre>
+<p>Two sprites refer to the same missing texture. Fix the declaration once. <a href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/tree/main/tools/scene-doctor/examples">View scenes</a></p>
+</article>
+<article>
+<b>Localization Checker</b>
+<pre>line 2: key 'HELLO', locale ru: expected ['{player}'] from en, found ['{name}']</pre>
+<p>Keep the placeholder name across locales so your game can substitute it. <a href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/tree/main/tools/localization-checker/examples">View CSVs</a></p>
+</article>
+</aside>
+</div>
+<section>
+<h2>Run your first check</h2>
+<ol>
+<li>Check Python in a terminal with <code>py -3 --version</code> on Windows or <code>python3 --version</code> elsewhere.</li>
+<li>Unzip into a test project. Enable <strong>Godot Dev Toolkit</strong> in <strong>Project Settings → Plugins</strong>.</li>
+<li>Save your edits, choose a check in <strong>Project → Tools</strong> and open <strong>Output</strong>. The plugin reads files locally.</li>
+</ol>
+<a href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/blob/main/docs/editor-addon.md">Installation guide and limits</a>
+</section>
+<section>
+<h2>More tools in the repository</h2>
+<div class="list">
+<p><a href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/tree/main/tools/coop_tester">Coop Tester ↗</a><br>Reconnect a real Godot client and check retained state across two to four local players.</p>
+<p><a href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/tree/main/tools/save-inspector">Save Inspector ↗</a><br>Compare JSON save structures, check a checksum or follow selected fields.</p>
+<p><a href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/blob/main/docs/performance-lab.md">Performance Lab ↗</a><br>Measure a headless benchmark on the same machine and compare median and p95 timings.</p>
+</div>
+</section>
+<footer><span>Independent open-source project · MIT</span><a href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/new">Report a bug with a minimal example ↗</a></footer>
+</main>
+</body></html>
