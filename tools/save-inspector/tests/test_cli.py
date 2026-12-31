@@ -1,4 +1,5 @@
 """Black-box CLI tests. All data and Godot outputs are synthetic and temporary."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -137,6 +138,63 @@ class TestSaveInspectorCLI(unittest.TestCase):
         self.report("inspect", path)
         data = json.dumps({"tag": ("[\"," * 100) + "]"})
         self.report("inspect", self.put("quoted", data))
+
+    def test_checked_envelope_example(self):
+        a, b = EXAMPLES / "orchard-a.json", EXAMPLES / "orchard-b.json"
+        opts = ("--unwrap", "/record", "--sha256-at", "/digest", "--version-key", "edition")
+        self.assertEqual(self.report("inspect", a)["nodes"], 3)
+        checked = self.report("inspect", a, *opts)
+        self.assertTrue(checked["sha256_verified"])
+        self.assertEqual(checked["schema_version"]["value"], 3)
+        self.assertEqual(self.report("diff", a, b, *opts)["structural_changes"], 0)
+        path = "/trees/0/pears"
+        diff = self.report("diff", a, b, *opts, "--watch", path, "--watch", path, code=1)
+        self.assertEqual(diff["changed_paths"], [path])
+        self.assertEqual(diff["value_changes"], 1)
+        self.assertEqual(diff["structural_changes"], 0)
+        bad = json.loads(a.read_bytes())
+        bad["record"] += " "
+        damaged = self.put("damaged", json.dumps(bad))
+        self.assertIn("SHA-256 mismatch", self.run_cli("diff", b, damaged, *opts, code=2).stderr)
+
+    def test_envelope_validation(self):
+        inner = '{"rev":1,"place":"é"}'
+        digest = hashlib.sha256(inner.encode()).hexdigest()
+        wrap = self.put("wrapped", json.dumps([inner, digest.upper()]))
+        original = wrap.read_bytes()
+        opts = ("--unwrap", "/0", "--sha256-at", "/1")
+        self.assertTrue(self.report("inspect", wrap, *opts)["sha256_verified"])
+        self.assertEqual(wrap.read_bytes(), original)
+        for invalid in (["--sha256-at", "/1"], ["--unwrap", "/missing"],
+                        ["--unwrap", "/0", "--sha256-at", "/bad"], ["--unwrap", "0"],
+                        ["--unwrap", "/~9"], ["--unwrap", ""]):
+            self.run_cli("inspect", wrap, *invalid, code=2)
+        for value in ('{"a":2,"a":1}', 'NaN', '[', '[' * 49 + ']' * 49):
+            self.run_cli("inspect", self.put("bad", json.dumps([value])), "--unwrap", "/0", code=2)
+
+    def test_watch_limits_and_sensitive_values(self):
+        a = self.put("a", '{"a/b~": "hidden", "x":true, "extra":[], "n":1}')
+        b = self.put("b", '{"a/b~": "secret", "x":false, "n":1.0}')
+        opts = ("diff", a, b, "--watch", "/a~1b~0", "--watch", "/x", "--watch", "/n")
+        r = self.report(*opts, "--limit", 1, code=1)
+        self.assertEqual((r["value_changes"], r["changed_paths"], r["omitted"]), (3, ["/a~1b~0"], 3))
+        text = self.run_cli(*opts, code=1).stdout
+        self.assertNotIn("secret", text)
+        self.assertNotIn("hidden", text)
+        self.assertIn("value_changed", text)
+        self.run_cli("diff", a, b, "--watch", "/extra", code=2)
+        self.run_cli("diff", a, b, "--watch", "/typo", code=2)
+        self.assertEqual(self.report("diff", a, b, "--watch", "/x", "--limit", 0, code=1)["omitted"], 2)
+        self.assertEqual(self.report("diff", self.put("nil", "null"), self.put("zero", "0"),
+                                     "--watch", "", code=1)["value_changes"], 0)
+
+    def test_explicit_size_and_node_limits(self):
+        big = self.put("large", b" " * (1024 * 1024) + b"[]")
+        self.assertEqual(self.report("inspect", big, "--max-mib", 2)["nodes"], 1)
+        many = self.put("array", "[0" + ",0" * 20000 + "]")
+        self.assertEqual(self.report("inspect", many, "--max-nodes", 22000)["nodes"], 20002)
+        for option, value in [("--max-mib", 0), ("--max-mib", 17), ("--max-nodes", 100001)]:
+            self.run_cli("inspect", big, option, value, code=2)
 
     def test_truncation_does_not_change_status(self):
         a, b = self.put("a", '[0,true]'), self.put("b", '[true,false,2]')

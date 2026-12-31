@@ -48,7 +48,7 @@ func _ready() -> void:
 	if role == "host":
 		multiplayer.peer_disconnected.connect(_peer_left)
 		net.set_bind_ip(ADDRESS)
-		result = net.create_server(0, seats - 1)
+		result = net.create_server(port, seats - 1)
 	elif role == "client" and identity != "" and port > 0:
 		multiplayer.connected_to_server.connect(_connected)
 		multiplayer.connection_failed.connect(func(): fail("connection failed"))

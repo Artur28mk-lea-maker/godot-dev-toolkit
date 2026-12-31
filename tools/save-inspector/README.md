@@ -25,6 +25,19 @@ type_changed "/ship/shields": number -> string
 
 The inventory quantity also changed, but it stayed a number: a value-only change is **not** a structural change. A numeric schema version also stays a number; it is printed and compared **only** because the command explicitly chose the top-level `schema_version` field. Other field values are never printed.
 
+## Check a value inside a JSON string
+
+```sh
+python3 save_inspector.py diff examples/orchard-a.json examples/orchard-b.json --unwrap /record --sha256-at /digest --version-key edition --watch /trees/0/pears --json
+```
+
+The two orchard saves have identical structure. One fruit count changed. Expect exit 1, `structural_changes: 0`, `value_changes: 1` and the watched path in `changed_paths`. Remove `--watch` and this comparison returns 0. The report never prints the fruit count.
+
+- `--unwrap PTR` selects one JSON **string** in the outer document. Its decoded text must be a complete JSON document. All reported paths, watches and the version key then refer to the inner document. Other envelope fields are outside the comparison.
+- `--sha256-at PTR` requires `--unwrap`. Supply the outer path to a 64-character hexadecimal digest of the decoded string's exact UTF-8 bytes, including whitespace. A mismatch stops inspection with exit 2. A checksum does not establish who wrote a file.
+- Repeat `--watch PTR` on `diff` to track scalar fields. Numbers compare by their JSON spelling, so `1` differs from `1.0`. An addition, removal or type change counts once as structural. A path absent on both sides or pointing to a container is an input error. Watched value changes get priority within the shared row limit.
+- All pointers use JSON Pointer syntax. For larger saves, opt into `--max-mib N` (1–16) and `--max-nodes N` (1–100000). The node budget applies separately to the outer and inner documents.
+
 ## Use it on a Godot project
 
 Point the CLI at a **filesystem path**, not `user://` or `res://`. For a save written using `FileAccess.store_string(JSON.stringify(data))`, find its OS path with `ProjectSettings.globalize_path("user://save.json")` inside your own project. Wait for the save to finish writing, then run the CLI on a **copy**. The inspector only opens files for reading; it doesn't request write access. The filename extension doesn't matter.
@@ -45,11 +58,11 @@ Point the CLI at a **filesystem path**, not `user://` or `res://`. For a save wr
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Valid inspect; or no structural / explicitly requested version change. |
-| 1 | `diff` found structural change(s) or the explicitly selected version changed. |
+| 0 | Valid inspection or no detected differences in the selected checks. |
+| 1 | `diff` found a structural, selected version or watched value change. |
 | 2 | Invalid arguments, unreadable/unsupported input, bad version field, or budget exceeded. On `diff`, an input error takes precedence over a detected difference. |
 
-Limits per file: **1 MiB**, **48** nested containers, **20,000** JSON nodes (including the root, array elements and object values), and **1,024** characters per escaped field path. Duplicate object keys, nonstandard NaN/Infinity and unpaired Unicode surrogates are rejected. These safeguards are deliberate; no file is partially treated as a successful comparison.
+Default limits per file include **1 MiB**, **48** nested containers, **20,000** JSON nodes (including the root, array elements and object values), and **1,024** characters per escaped field path. Duplicate object keys, nonstandard NaN/Infinity and unpaired Unicode surrogates are rejected. These safeguards are deliberate; no file is partially treated as a successful comparison.
 
 **Privacy:** no general-purpose value dump is provided. Field names (including dynamic object keys such as player IDs), array indices and counts are visible. If you explicitly choose a version key, its value is also visible. Reports are **not anonymized**: review them before sharing.
 

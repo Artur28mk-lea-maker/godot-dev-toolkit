@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://textures/stripe.tres" id="1_stripe"]
+
+[node name="Swatch" type="Sprite2D"]
+position = Vector2(320, 160)
+scale = Vector2(1, 120)
+texture = ExtResource("1_stripe")
+
+[node name="Reflection" type="Sprite2D" parent="."]
+position = Vector2(0, 1.25)
+flip_h = true
+texture = ExtResource("1_stripe")

@@ -8,4 +8,4 @@
 
 **Acceptance evidence:** the supplied diff detects two added field paths and one type change, read-only checks keep original bytes and timestamps, malformed and out-of-budget input returns an explicit error, and an optional real Godot test reads a temporary save written through FileAccess.
 
-**Not yet verified:** external adoption, another OS, or actual migration success. A matching structure doesn't establish game compatibility. Proposed next step: a second documented JSON format, with permission to use a synthetic fixture modeled on it. [Roadmap](../ROADMAP.md)
+The [orchard fixtures](../tools/save-inspector/examples/orchard-a.json) cover nested JSON strings, SHA-256 checks and selected scalar differences. The expanded suite ran on Windows with Python 3.13 and Godot 4.8. The original structural checks also ran on Linux. A matching structure alone cannot establish game compatibility. External adoption and macOS remain unverified. [Roadmap](../ROADMAP.md)

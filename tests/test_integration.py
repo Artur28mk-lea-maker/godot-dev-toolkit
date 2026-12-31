@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -36,7 +37,30 @@ class LiveGodotTests(unittest.TestCase):
         code, report = self.cli("--players", "4", "--inject-duplicate")
         self.assertEqual((code, report["status"]), (1, "FAIL"), report["detail"])
         self.assertIn("reconnected/host", report["detail"])
-        self.assertIn('"p1":2', report["detail"])
+        self.assertIn('at "/p1" expected 1, got 2', report["detail"])
+        self.assertNotIn('"host":', report["detail"])
+
+    def test_fixed_port_and_separate_startup(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+            udp.bind(("127.0.0.1", 0))
+            port = udp.getsockname()[1]
+        code, report = self.cli("--port", str(port), "--startup-timeout", "15")
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report["events"][0]["data"]["port"], port)
+
+    def test_redacted_failure(self):
+        code, report = self.cli("--redact", "--inject-duplicate")
+        self.assertEqual(code, 1, report)
+        self.assertEqual(report["detail"], 'reconnected/host: state mismatch at "/p1"')
+        self.assertNotIn("reconnect", report)
+        self.assertTrue(report["redacted"])
+        for row in report["events"]:
+            self.assertLessEqual(row["data"].keys(), {"event", "phase"})
+
+    def test_startup_timeout_is_an_error(self):
+        code, report = self.cli("--startup-timeout", "0.000001")
+        self.assertEqual(code, 2)
+        self.assertIn("timed out", report["detail"])
 
     def test_project_and_scene_with_expected_state(self):
         # Exercise the adapter entry point with a fresh standalone project path.

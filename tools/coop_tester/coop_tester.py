@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import json
 import math
 import os
@@ -36,13 +37,54 @@ def encode(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
-def compare(phase, actor, state, expected):
+MISSING = object()
+
+
+def first_difference(expected, actual, path=""):
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        for key in sorted(expected.keys() | actual.keys()):
+            part = key.replace("~", "~0").replace("/", "~1")
+            difference = first_difference(expected.get(key, MISSING), actual.get(key, MISSING),
+                                          path + "/" + part)
+            if difference:
+                return difference
+    elif isinstance(expected, list) and isinstance(actual, list):
+        for i in range(max(len(expected), len(actual))):
+            old = expected[i] if i < len(expected) else MISSING
+            new = actual[i] if i < len(actual) else MISSING
+            difference = first_difference(old, new, f"{path}/{i}")
+            if difference:
+                return difference
+    elif expected is MISSING or actual is MISSING or encode(expected) != encode(actual):
+        return path, expected, actual
+
+
+def preview(value):
+    if value is MISSING:
+        return "<missing>"
+    if isinstance(value, (dict, list)):
+        return f"<{type(value).__name__} with {len(value)} entries>"
+    text = encode(value)
+    return text if len(text) <= 96 else text[:93] + "..."
+
+
+def compare(phase, actor, state, expected, redact=False):
     if not isinstance(state, dict) or not state:
         raise HarnessError(f"{actor}: snapshot state must be a nonempty JSON object")
-    if encode(state) != encode(expected):
-        raise Regression(
-            f"{phase}/{actor}: state mismatch; expected {encode(expected)}, got {encode(state)}"
-        )
+    difference = first_difference(expected, state)
+    if difference:
+        path, old, new = difference
+        detail = f"{phase}/{actor}: state mismatch at {encode(path)}"
+        if not redact:
+            detail += f" expected {preview(old)}, got {preview(new)}"
+        raise Regression(detail)
+
+
+def port_number(text):
+    port = int(text)
+    if not 1024 <= port <= 65535:
+        raise argparse.ArgumentTypeError("choose a UDP port from 1024 to 65535")
+    return port
 
 
 def positive_seconds(text):
@@ -79,6 +121,19 @@ class ChildPool:
         self.pending = []
         self.started = time.monotonic()
         self.deadline = self.started + settings.timeout
+
+    @contextmanager
+    def startup(self):
+        """Optional separate budget for each group of processes joining together."""
+        if self.settings.startup_timeout is None:
+            yield
+            return
+        remaining = self.deadline - time.monotonic()
+        self.deadline = time.monotonic() + self.settings.startup_timeout
+        try:
+            yield
+        finally:
+            self.deadline = time.monotonic() + remaining
 
     def _publish(self, record):
         while not self.stop_readers.is_set():
@@ -146,26 +201,33 @@ class ChildPool:
                 return self.pending.pop(i)[1]
         while True:
             remaining = self.deadline - time.monotonic()
+            if remaining <= 0:
+                raise HarnessError(f"timed out waiting for {actor}/{name} {conditions}")
             try:
-                source, event = self.queue.get(timeout=max(0, remaining))
+                source, event = self.queue.get(timeout=remaining)
             except queue.Empty:
                 raise HarnessError(f"timed out waiting for {actor}/{name} {conditions}") from None
             if event is None:
                 code = self.children[source].wait(timeout=2)
                 if source == "p1-first" and code == 0:
                     continue
-                tail = " | ".join(self.notes[source])
+                tail = "" if self.settings.redact else " | ".join(self.notes[source])
                 raise HarnessError(f"{source} exited early ({code})" + (": " + tail if tail else ""))
             if event["event"] == "error":
-                raise HarnessError(f"{source}: {event.get('reason', 'unspecified adapter error')}")
-            self.report["events"].append({"actor": source, "data": event})
+                reason = "adapter error" if self.settings.redact else event.get("reason", "adapter error")
+                raise HarnessError(f"{source}: {reason}")
+            logged = event
+            if self.settings.redact:
+                known = {"ready", "joined", "snapshot", "departed", "retired", "complete"}
+                logged = {"event": event["event"] if event["event"] in known else "observed"}
+                if event.get("phase") in ("initial", "reconnected"):
+                    logged["phase"] = event["phase"]
+            self.report["events"].append({"actor": source, "data": logged})
             if len(self.report["events"]) > 128:
                 raise HarnessError("adapter exceeded the 128-event scenario limit")
             if matches(source, event):
                 return event
             self.pending.append((source, event))
-            if remaining <= 0:
-                raise HarnessError(f"timed out waiting for {actor}/{name} {conditions}")
 
     def join_retired(self):
         proc = self.children["p1-first"]
@@ -198,31 +260,38 @@ class ChildPool:
 
 def run(pool, players, expected):
     names = [f"p{i}" for i in range(1, players)]
-    pool.spawn("host", "host", "host")
-    port = pool.wait("host", "ready").get("port")
-    if type(port) is not int or not 0 < port <= 65535:
-        raise HarnessError("host did not publish a valid loopback port")
+    with pool.startup():
+        pool.spawn("host", "host", "host", pool.settings.port)
+        port = pool.wait("host", "ready").get("port")
+        if type(port) is not int or not 0 < port <= 65535:
+            raise HarnessError("host did not publish a valid loopback port")
+        if pool.settings.port and port != pool.settings.port:
+            raise HarnessError("host reported a different port than requested")
     first = ["p1-first", *names[1:]]
-    for actor, name in zip(first, names):
-        pool.spawn(actor, "client", name, port)
-    for name in names:
-        pool.wait("host", "joined", player=name)
+    with pool.startup():
+        for actor, name in zip(first, names):
+            pool.spawn(actor, "client", name, port)
+        for name in names:
+            pool.wait("host", "joined", player=name)
+    redact = pool.settings.redact
     baseline = pool.wait("host", "snapshot", phase="initial").get("state")
-    compare("initial", "host", baseline, expected if expected is not None else baseline)
+    compare("initial", "host", baseline, expected if expected is not None else baseline, redact)
     for actor in first:
         state = pool.wait(actor, "snapshot", phase="initial").get("state")
-        compare("initial", actor, state, baseline)
+        compare("initial", actor, state, baseline, redact)
     departed = pool.wait("host", "departed", player="p1")
     pool.wait("p1-first", "retired", player="p1")
     pool.join_retired()
     # A genuinely new OS process uses the same stable player identity.
-    pool.spawn("p1-return", "client", "p1", port)
-    joined = pool.wait("host", "joined", player="p1")
-    pool.report["reconnect"] = {"player": "p1", "old_peer": departed.get("peer"),
-                               "new_peer": joined.get("peer")}
+    with pool.startup():
+        pool.spawn("p1-return", "client", "p1", port)
+        joined = pool.wait("host", "joined", player="p1")
+    if not redact:
+        pool.report["reconnect"] = {"player": "p1", "old_peer": departed.get("peer"),
+                                    "new_peer": joined.get("peer")}
     for actor in ["host", "p1-return", *names[1:]]:
         state = pool.wait(actor, "snapshot", phase="reconnected").get("state")
-        compare("reconnected", actor, state, baseline)
+        compare("reconnected", actor, state, baseline, redact)
     pool.wait("host", "complete")
     for actor in ["host", "p1-return", *names[1:]]:
         if pool.children[actor].poll() is not None:
@@ -238,10 +307,18 @@ def main(argv=None):
     ap.add_argument("--scene", help="optional res://path/to/harness.tscn inside --project")
     ap.add_argument("--expect", type=Path, help="JSON file containing the expected initial state")
     ap.add_argument("--timeout", type=positive_seconds, default=25.0, help="scenario seconds (default: 25)")
+    ap.add_argument("--startup-timeout", type=positive_seconds, metavar="SECONDS",
+                    help="separate budget per startup stage (host, clients, rejoin)")
+    ap.add_argument("--port", type=port_number, default=0,
+                    help="request a fixed loopback UDP port (1024-65535, default automatic)")
+    ap.add_argument("--redact", action="store_true",
+                    help="omit observed values, adapter details and peer IDs; field paths remain")
     ap.add_argument("--report", type=Path, help="write a JSON report to a NEW file; '-' prints JSON")
     ap.add_argument("--inject-duplicate", action="store_true", help="demo-only negative control; expect exit 1")
     args = ap.parse_args(argv)
     report = {"schema": 1, "scenario": "reconnect_state", "players": args.players, "events": []}
+    if args.redact:
+        report["redacted"] = True
     started = time.monotonic()
     code = 2
     try:
@@ -278,7 +355,7 @@ def main(argv=None):
     except Regression as exc:
         code, detail = 1, str(exc)
     except (HarnessError, OSError, ValueError, subprocess.SubprocessError, RecursionError) as exc:
-        code, detail = 2, str(exc)
+        code, detail = 2, str(exc) if not args.redact or isinstance(exc, HarnessError) else type(exc).__name
     except KeyboardInterrupt:
         code, detail = 130, "interrupted"
     report.update(status={0: "PASS", 1: "FAIL", 2: "ERROR", 130: "INTERRUPTED"}[code],

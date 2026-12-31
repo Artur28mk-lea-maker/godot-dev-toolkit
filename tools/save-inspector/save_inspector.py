@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Read-only structural diagnostics for a single UTF-8 JSON save per file."""
 import argparse
+import hashlib
+import re
 import json
 import os
 from pathlib import Path
 import stat
 import sys
 
-MAX_BYTES = 1024 * 1024
+MIB = 1024 * 1024
 MAX_DEPTH = 48
-MAX_NODES = 20000
+DEFAULT_NODES = 20000
 MAX_POINTER = 1024
 MAX_ROWS = 500
 
@@ -35,7 +37,7 @@ def reject_constant(_):
     raise BadSave("NaN and Infinity are not valid JSON")
 
 
-def check_shape_budget(source):
+def check_shape_budget(source, node_limit):
     """Budget nested containers before handing the input to a recursive decoder."""
     depth = commas = containers = 0
     quoted = escaped = False
@@ -54,17 +56,17 @@ def check_shape_budget(source):
             containers += 1
             if depth > MAX_DEPTH:
                 raise BadSave(f"nesting exceeds {MAX_DEPTH} containers")
-            if containers > MAX_NODES:
-                raise BadSave(f"more than {MAX_NODES} nodes")
+            if containers > node_limit:
+                raise BadSave(f"more than {node_limit} nodes")
         elif c in "]}":
             depth = max(0, depth - 1)
         elif c == ",":
             commas += 1
-            if commas >= MAX_NODES:
-                raise BadSave(f"more than {MAX_NODES} nodes")
+            if commas >= node_limit:
+                raise BadSave(f"more than {node_limit} nodes")
 
 
-def read_json(file):
+def read_json(file, byte_limit, node_limit):
     try:
         # Reject pipes/devices before reading. On POSIX, a path replaced with a
         # FIFO between stat and open must not hang this read-only diagnostics tool.
@@ -75,22 +77,26 @@ def read_json(file):
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode):
                 raise BadSave("expected a regular file")
-            if info.st_size > MAX_BYTES:
-                raise BadSave(f"file exceeds {MAX_BYTES} bytes")
-            data = stream.read(MAX_BYTES + 1)
+            if info.st_size > byte_limit:
+                raise BadSave(f"file exceeds {byte_limit} bytes")
+            data = stream.read(byte_limit + 1)
     except FileNotFoundError:
         raise BadSave("file not found") from None
     except PermissionError:
         raise BadSave("permission denied") from None
     except OSError:
         raise BadSave("cannot open or read file") from None
-    if len(data) > MAX_BYTES:
-        raise BadSave(f"file exceeds {MAX_BYTES} bytes")
+    if len(data) > byte_limit:
+        raise BadSave(f"file exceeds {byte_limit} bytes")
     try:
         source = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise BadSave("invalid UTF-8; binary saves are not supported") from None
-    check_shape_budget(source)
+    return parse_json(source, node_limit)
+
+
+def parse_json(source, node_limit):
+    check_shape_budget(source, node_limit)
     try:
         return json.loads(source, object_pairs_hook=unique_object, parse_int=Number,
                           parse_float=Number, parse_constant=reject_constant)
@@ -113,15 +119,18 @@ def field_path(parent, key):
     return result
 
 
-def index(root):
+def index(root, node_limit, select):
     types = {}
+    selected = {}
 
     def visit(path, value):
-        if len(types) >= MAX_NODES:
-            raise BadSave(f"more than {MAX_NODES} nodes")
+        if len(types) >= node_limit:
+            raise BadSave(f"more than {node_limit} nodes")
         kind = {dict: "object", list: "array", str: "string", Number: "number",
                 bool: "boolean", type(None): "null"}[type(value)]
         types[path] = kind
+        if path in select:
+            selected[path] = value
         if kind == "object":
             for key, child in value.items():
                 visit(field_path(path, key), child)
@@ -131,7 +140,7 @@ def index(root):
         elif kind == "string":
             valid_unicode(value)
     visit("", root)
-    return types
+    return types, selected
 
 
 def version(root, key):
@@ -146,18 +155,57 @@ def version(root, key):
                   "or non-negative integer (<=18 digits)")
 
 
-def sample(file, key, label):
+def pointer(text):
+    if len(text) > MAX_POINTER or (text and not text.startswith("/")) or re.search(r"~(?![01])", text):
+        raise argparse.ArgumentTypeError("expected a JSON Pointer with / separators and ~0 or ~1 escapes")
+    return text
+
+
+def unwrap(root, args):
+    fields = {args.unwrap, args.sha256_at}
+    _, selected = index(root, args.max_nodes, fields)
+    text = selected.get(args.unwrap)
+    if type(text) is not str:
+        raise BadSave("the selected JSON string is missing or has the wrong type")
+    if args.sha256_at is not None:
+        digest = selected.get(args.sha256_at)
+        if type(digest) is not str or not re.fullmatch(r"[a-fA-F0-9]{64}", digest):
+            raise BadSave("expected a 64-digit SHA-256 hex string at the checksum path")
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != digest.lower():
+            raise BadSave("SHA-256 mismatch for the selected JSON string")
+    return parse_json(text, args.max_nodes)
+
+
+def sample(file, args, label):
     try:
-        root = read_json(file)
-        paths = index(root)
-        return paths, version(root, key) if key is not None else None
+        root = read_json(file, args.max_mib * MIB, args.max_nodes)
+        if args.unwrap is not None:
+            root = unwrap(root, args)
+        paths, selected = index(root, args.max_nodes, set(args.watch))
+        ver = version(root, args.version_key) if args.version_key is not None else None
+        return paths, ver, selected
     except BadSave as exc:
         raise BadSave(f"{label}: {exc}") from None
 
 
+def watched_changes(paths, old, new):
+    changes = []
+    for path in dict.fromkeys(paths):
+        if path not in old and path not in new:
+            raise BadSave("watched path missing on both sides: " + quoted(path))
+        if isinstance(old.get(path), (dict, list)) or isinstance(new.get(path), (dict, list)):
+            raise BadSave("watch a scalar field, not a container: " + quoted(path))
+        # A missing field or type change is already in the structural diff.
+        if path in old and path in new and type(old[path]) is type(new[path]) and old[path] != new[path]:
+            changes.append(path)
+    return changes
+
+
 def gather(args):
+    if args.sha256_at is not None and args.unwrap is None:
+        raise BadSave("--sha256-at requires --unwrap")
     if args.mode == "inspect":
-        paths, ver = sample(args.file, args.version_key, "input")
+        paths, ver, _ = sample(args.file, args, "input")
         rows = [{"path": p, "type": paths[p]} for p in sorted(paths)[:args.limit]]
         result = {"mode": "inspect", "nodes": len(paths), "rows": rows,
                   "omitted": len(paths) - len(rows)}
@@ -165,8 +213,9 @@ def gather(args):
             result["schema_version"] = ver
         return result, 0
 
-    before, old_version = sample(args.before, args.version_key, "before")
-    after, new_version = sample(args.after, args.version_key, "after")
+    before, old_version, old = sample(args.before, args, "before")
+    after, new_version, new = sample(args.after, args, "after")
+    watched = watched_changes(args.watch, old, new)
     changes, total = [], 0
     for p in sorted(before.keys() | after.keys()):
         old, new = before.get(p), after.get(p)
@@ -181,7 +230,14 @@ def gather(args):
     if old_version is not None:
         result["schema_version"] = {"before": old_version, "after": new_version,
                                     "changed": old_version != new_version}
-    return result, int(total > 0 or old_version != new_version)
+    if args.watch:
+        # Explicit watches take precedence over incidental array churn.
+        shown = min(len(watched), args.limit)
+        result["value_changes"] = len(watched)
+        result["changed_paths"] = watched[:shown]
+        result["changes"] = changes[:args.limit - shown]
+        result["omitted"] = total + len(watched) - shown - len(result["changes"])
+    return result, int(total > 0 or old_version != new_version or bool(watched))
 
 
 def quoted(value):
@@ -194,6 +250,8 @@ def format_version(ver):
 
 
 def lines(result):
+    if result.get("sha256_verified"):
+        yield "SHA-256 verified"
     if result["mode"] == "inspect":
         yield f"JSON structure: {result['nodes']} nodes"
         if "schema_version" in result:
@@ -205,6 +263,10 @@ def lines(result):
         if "schema_version" in result:
             ver = result["schema_version"]
             yield "Schema version: " + format_version(ver["before"]) + " -> " + format_version(ver["after"])
+        if "value_changes" in result:
+            yield f"Watched value changes: {result['value_changes']}"
+            for path in result["changed_paths"]:
+                yield "value_changed " + quoted(path)
         for row in result["changes"]:
             old, new = row["before"] or "-", row["after"] or "-"
             yield f"{row['change']} {quoted(row['path'])}: {old} -> {new}"
@@ -230,15 +292,32 @@ def main(argv=None):
     diff = modes.add_parser("diff", help="compare concrete paths and JSON types")
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
+    show.set_defaults(watch=[])
+    diff.add_argument("--watch", action="append", type=pointer, default=[], metavar="PTR",
+                      help="compare a scalar at this JSON Pointer, repeatable, values stay hidden")
     for mode in (show, diff):
+        mode.add_argument("--unwrap", type=pointer, metavar="PTR",
+                          help="inspect a JSON document stored in a string at this JSON Pointer")
+        mode.add_argument("--sha256-at", type=pointer, metavar="PTR",
+                          help="verify the selected UTF-8 string against this outer hex checksum")
+        mode.add_argument("--max-mib", type=int, default=1, metavar="N",
+                          help="maximum file size in MiB (1-16, default 1)")
+        mode.add_argument("--max-nodes", type=int, default=DEFAULT_NODES, metavar="N",
+                          help="maximum nodes per document (1-100000, default 20000)")
         mode.add_argument("--version-key", metavar="KEY",
                           help="explicitly display and compare this top-level version field")
         mode.add_argument("--limit", type=row_limit, default=60, metavar="N",
                           help=f"maximum output rows (default 60; 0 through {MAX_ROWS})")
         mode.add_argument("--json", action="store_true", help="emit a structured JSON report")
     args = parser.parse_args(argv)
+    if not 1 <= args.max_mib <= 16 or not 1 <= args.max_nodes <= 100000:
+        parser.error("choose --max-mib 1 to 16 and --max-nodes 1 to 100000")
     try:
         result, code = gather(args)
+        if args.unwrap is not None:
+            result["unwrapped"] = True
+        if args.sha256_at is not None:
+            result["sha256_verified"] = True
     except BadSave as exc:
         print("error: " + str(exc), file=sys.stderr)
         return 2

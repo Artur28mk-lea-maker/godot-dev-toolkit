@@ -1,0 +1,11 @@
+config_version=5
+
+[application]
+config/name="Performance Lab Fixture"
+run/main_scene="res://benchmark.tscn"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+
+[threading]
+worker_pool/max_threads=2

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run both suites through their real module entry points, without pip."""
+"""Run all suites through their real module entry points, without pip."""
 import argparse
 from pathlib import Path
 import shutil
@@ -25,7 +25,13 @@ def main():
         if probe.returncode or not probe.stdout.strip().startswith(b"4."):
             parser.exit(2, "ERROR: A working Godot 4 executable on PATH is required.\n")
     failed = False
-    for name, folder in (("Coop Tester", "tests"), ("Save Inspector", "tools/save-inspector/tests")):
+    for name, folder in (
+        ("Coop Tester + editor add-on", "tests"),
+        ("Save Inspector", "tools/save-inspector/tests"),
+        ("Localization Checker", "tools/localization-checker/tests"),
+        ("Scene Doctor", "tools/scene-doctor/tests"),
+        ("Performance Lab", "tools/performance-lab/tests"),
+    ):
         print(f"\n== {name} ==", flush=True)
         result = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", folder, "-v"],
                                 cwd=root)

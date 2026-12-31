@@ -30,6 +30,22 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaises(runner.Regression):
             runner.compare("reconnected", "p1", {"item": True}, {"item": 1})
 
+    def test_nested_mismatch_reports_one_escaped_pointer(self):
+        old = {"a~/": [{"item": None}], "unrelated": "do not print"}
+        new = {"a~/": [{}], "unrelated": "do not print"}
+        with self.assertRaises(runner.Regression) as caught:
+            runner.compare("initial", "p1", new, old)
+        self.assertEqual(str(caught.exception),
+                         'initial/p1: state mismatch at "/a~0~1/0/item" expected null, got <missing>')
+        self.assertEqual(runner.first_difference([0], [0, 1]), ("/1", runner.MISSING, 1))
+        self.assertEqual(runner.first_difference({"a": True}, {"a": 1})[0], "/a")
+
+    def test_port_bounds(self):
+        self.assertEqual(runner.port_number("65535"), 65535)
+        for value in ("0", "1023", "65536"):
+            with self.assertRaises(runner.argparse.ArgumentTypeError):
+                runner.port_number(value)
+
     def test_empty_state_never_passes(self):
         for state in (None, [], {}):
             with self.subTest(state=state), self.assertRaises(runner.HarnessError):
