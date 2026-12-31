@@ -4,11 +4,11 @@ This is the public plan, not a list of already-shipped tools. **Working MVP** ma
 
 | Order | Module | Current state | Next evidence / acceptance gate |
 | --- | --- | --- | --- |
-| 1 | [Coop Tester](tools/coop_tester/README.md) | Working MVP | Local ENet for 2–4 participants, reconnect, fault injection and fixed-port support. Next, verify the expanded suite on another OS. |
+| 1 | [Coop Tester](tools/coop_tester/README.md) | Working MVP | Local ENet for 2–4 participants, reconnect, fault injection and fixed-port support. Expanded suite exercised on Windows and Linux. Next: independent real-game adapter checks. |
 | 2 | [Save Inspector](docs/save-inspector.md) | Development preview | JSON, optional unwrap and checksum, structural and selective value diffs. Next, exercise a documented third-party format with permission. |
-| 3 | [Bug Replay](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/4) | Planned | Capture recent allowlisted gameplay actions, sanitized Godot logs and build metadata locally; reproduce a known fixture bug and report divergences. |
+| 3 | [Bug Replay](docs/bug-replay.md) | Development preview | Opt-in 60-second capture with approved Godot log events, local bundle and independent replay of the known-start fixture, clean and divergent controls. Next: adapt another game and verify on Windows. |
 | 4 | [Localization Checker](docs/localization-checker.md) | Development preview | Broken and corrected CSV samples, plus real Godot import. Next, confirm which other translation formats users need. |
-| 5 | [Scene Doctor](docs/scene-doctor.md) | Development preview | Checks static paths and flags UID uncertainty. Next, test more editor-generated declarations. |
+| 5 | [Scene Doctor](docs/scene-doctor.md) | Development preview | Checks static paths and flags UID uncertainty. Unicode space handling verified on Linux; next, test more editor-generated declarations. |
 | 6 | [Performance Lab](docs/performance-lab.md) | Development preview | Repeated headless runs, same-machine control and an injected delay. Next, check variance on a second system. |
 
 The [optional editor add-on](docs/editor-addon.md) packages Scene Doctor and Localization Checker. Headless editor callbacks are covered on Windows. Interactive menu checks and other platforms remain open.

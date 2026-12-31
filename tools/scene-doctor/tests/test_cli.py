@@ -81,6 +81,23 @@ class SceneDoctorTests(unittest.TestCase):
         path.with_name("sunset.tres").rename(self.project / "blue sky.tres")
         self.report()
 
+    def test_unicode_spaces_in_resource_names(self):
+        asset = self.project / "textures" / "sunset.tres"
+        source = self.project / "textures" / "stripe.tres"
+        # A normal editor-visible filename, with a non-breaking space.
+        name = "Қоңыр\u00a0аспан.tres"
+        asset = asset.rename(asset.with_name(name))
+        source.write_text(source.read_text(encoding="utf-8").replace("sunset.tres", name),
+                          encoding="utf-8")
+        self.assertEqual(self.report()["findings"], [])
+        asset.unlink()
+        self.assertEqual(self.report(1)["findings"], [{
+            "source": "res://textures/stripe.tres", "line": 3,
+            "target": "res://textures/" + name, "status": "missing"
+        }])
+        self.scene('[ext_resource path="res://bad\tname.tres" id="1"]')
+        self.run_cli(self.project, code=2)
+
     def test_uids_are_not_reported_as_broken(self):
         self.scene('[ext_resource uid="uid://abc" path="res://textures/stripe.tres" id="1"]')
         self.assertEqual(self.report()["paths_checked"], 2)

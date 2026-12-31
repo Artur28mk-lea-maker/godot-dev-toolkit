@@ -31,6 +31,7 @@ def main():
         ("Localization Checker", "tools/localization-checker/tests"),
         ("Scene Doctor", "tools/scene-doctor/tests"),
         ("Performance Lab", "tools/performance-lab/tests"),
+        ("Bug Replay", "tools/bug-replay/tests"),
     ):
         print(f"\n== {name} ==", flush=True)
         result = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", folder, "-v"],

@@ -8,6 +8,7 @@ import posixpath
 import re
 import stat
 import sys
+import unicodedata
 
 
 SKIP = {".godot", ".git", ".import"}
@@ -72,7 +73,8 @@ def dependency(source, line):
         path = posixpath.join(posixpath.dirname(source), path)
     target = posixpath.normpath(path)
     if (target.startswith("/") or target.split("/")[0] in SKIP | {"..", "."}
-            or ":" in path or "\\" in path or not path.isprintable()):
+            or ":" in path or "\\" in path
+            or any(not ch.isprintable() and unicodedata.category(ch) != "Zs" for ch in path)):
         raise ValueError("expected a path inside the project")
     return "res://" + target, "uid_fallback_absent" if uid else "missing"
 

@@ -1,0 +1,17 @@
+config_version=5
+
+[application]
+config/name="Godot Dev Toolkit Bug Replay Fixture"
+run/main_scene="res://fixture.tscn"
+config/features=PackedStringArray("4.5")
+
+[display]
+window/size/viewport_width=800
+window/size/viewport_height=470
+
+[debug]
+file_logging/enable_file_logging=false
+file_logging/enable_file_logging.pc=false
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

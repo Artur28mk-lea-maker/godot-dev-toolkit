@@ -1,10 +1,10 @@
 # Godot Dev Toolkit
 
-Five offline command-line tools for Godot developers. Reproduce a reconnect bug, check saves and translations, find broken scene paths or measure a change on the same machine. Everything runs locally with the Python standard library. The network and benchmark demos also require Godot 4.
+Six offline tools for Godot developers. Reproduce a reconnect bug, check saves and translations, find broken scene paths or measure a change on the same machine. Everything runs locally without third-party Python packages. Network, benchmark and replay demos require Godot 4.
 
 **[Download editor add-on v0.1.0](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/releases/download/v0.1.0/Godot-Dev-Toolkit-Editor-0.1.0.zip)** · [Installation](docs/editor-addon.md) · [Report a bug](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/new)
 
-Check saved scenes and translation CSVs from **Project → Tools**. Requires Python 3.9+ on PATH. Tested on Windows with Godot 4.7 and 4.8. The remaining three tools run from the command line. Use the linked add-on ZIP for installation. GitHub's source archive requires a packaging step.
+Check saved scenes and translation CSVs from **Project → Tools**. Requires Python 3.9+ on PATH. Tested on Windows with Godot 4.7 and 4.8. The remaining four tools run from the command line or a game-specific integration. Use the linked add-on ZIP for installation. GitHub's source archive requires a packaging step. Bug Replay and later Scene Doctor fixes are in source, not the v0.1.0 editor ZIP.
 
 [Русский](README.ru.md) · [Roadmap and acceptance criteria](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
@@ -14,6 +14,7 @@ Check saved scenes and translation CSVs from **Project → Tools**. Requires Pyt
 | [Save Inspector](tools/save-inspector/README.md) | **Development preview** | Inspect a JSON save or diff two snapshots for changes to paths, types and selected values, including JSON stored inside a string. |
 | [Localization Checker](docs/localization-checker.md) | **Development preview** | Check UTF-8 translation CSVs for missing text, duplicate keys and mismatched placeholders. |
 | [Scene Doctor](docs/scene-doctor.md) | **Development preview** | Find missing static dependencies in text scenes and resources, with line numbers. |
+| [Bug Replay](docs/bug-replay.md) | **Development preview** | Capture recent gameplay actions and approved Godot log events; reproduce the known-start fixture bug. |
 | [Performance Lab](docs/performance-lab.md) | **Development preview** | Compare median and p95 from repeated runs of a headless benchmark. |
 
 ### Try 1: Does a reconnect grant a second starter item?
@@ -63,12 +64,22 @@ python3 tools/performance-lab/performance_lab.py compare reports/base.json repor
 
 The CSV and scene checks should pass. Try `broken.csv` and `examples/broken` to see the diagnostics. The final comparison should fail because of the deliberate delay. See the [benchmark guide](docs/performance-lab.md) for the unchanged control and limits of headless timing.
 
+### Try Bug Replay (Godot 4.8, Python 3.10+)
+
+```sh
+python3 tools/bug-replay/run.py capture bug.json
+python3 tools/bug-replay/run.py preview bug.json
+python3 tools/bug-replay/run.py replay bug.json
+```
+
+A fresh fixture run reproduces the recorded error. In an adapted game, a local capture may be diagnostic only; arbitrary game/network replay is not supported. [Capture and privacy guide](docs/bug-replay.md).
+
 ### Running all checks
 
 ```sh
 python3 scripts/test_all.py --require-engine
 ```
 
-On Windows, substitute `py -3` for `python3`. To run Coop Tester without putting Godot on PATH, pass its full path with `--godot` (prefer the console executable on Windows). The strict combined suite requires an engine named `godot4` or `godot` on PATH. All five modules have been exercised on Windows with Python 3.13 and Godot 4.8. Earlier versions of the first two also ran on Linux. The full set remains unverified on Linux and macOS.
+On Windows, substitute `py -3` for `python3`. To run Coop Tester without putting Godot on PATH, pass its full path with `--godot` (prefer the console executable on Windows). The strict combined suite requires Python 3.10+ and a compatible engine named `godot4` or `godot` on PATH (Godot 4.8 tested). The first five modules have been exercised on Windows with Python 3.13 and Godot 4.8. All six have been verified on Linux with Python 3.12 and Godot 4.8. Bug Replay and the Unicode Scene Doctor fix have not been verified on Windows; macOS remains unverified.
 
 The toolkit is independent, not an official Godot project. The game and save fixtures are synthetic. No real project source, saves or assets are included. See the [MIT license](LICENSE); Godot itself is not bundled.
