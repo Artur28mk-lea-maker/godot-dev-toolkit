@@ -1,12 +1,14 @@
 # Godot Dev Toolkit
 
-[English](README.md) · [Дорожная карта и критерии готовности](ROADMAP.md)
+[Демонстрация реального теста (GIF)](docs/brand/coop-demo.gif) · [English](README.md) · [Дорожная карта и критерии готовности](ROADMAP.md)
 
 Шесть инструментов для разработчиков Godot. Работают локально, без дополнительных пакетов Python и платных сервисов.
 
-**[Скачать плагин v0.1.0](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/releases/download/v0.1.0/Godot-Dev-Toolkit-Editor-0.1.0.zip)** · [Установка](docs/editor-addon.md#установка) · [Сообщить об ошибке](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/new)
+**[Скачать ZIP плагина v0.2.0](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/raw/main/docs/downloads/Godot-Dev-Toolkit-Editor-0.2.0.zip)** · [Установка](docs/editor-addon.md#установка) · [Сообщить об ошибке](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/new)
 
-В меню **Проект → Инструменты** появятся проверки сцен и переводов. Нужен Python 3.9+ в PATH. Проверено на Windows с Godot 4.7 и 4.8. Ещё четыре запускаются из терминала или подключаются к игре. Bug Replay и более позднее исправление Scene Doctor доступны в исходниках, а не в ZIP v0.1.0.
+Готовый установочный ZIP хранится в `docs/downloads/`, это не автоматический архив исходников GitHub.
+
+**Coop Tester теперь в редакторе.** В меню **Проект → Инструменты → Coop Tester: Reconnect Lab…** запусти хост и 1–3 клиента, переподключи игрока и проверь состояние. Встроенное демо показывает и норму, и намеренный баг с двойной выдачей предмета. Для своей игры нужна сцена-адаптер. В ZIP также есть проверки сцен и таблиц переводов. Нужен Python 3.9+ в PATH.
 
 **1. Coop Tester: не выдаёт ли кооператив второй стартовый предмет при переподключении?** Один процесс играет роль хоста, ещё три подключаются к нему по localhost. Один клиент выходит и запускается заново с тем же игровым именем. Тестер сравнивает состояние хоста и остальных игроков, печатает `PASS` или `FAIL` и закрывает свои процессы.
 

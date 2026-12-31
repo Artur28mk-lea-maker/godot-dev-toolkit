@@ -9,7 +9,7 @@ import unittest
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-GODOT = shutil.which("godot4") or shutil.which("godot")
+GODOT = os.environ.get("GODOT_BIN") or shutil.which("godot4") or shutil.which("godot")
 
 
 class EditorAddon(unittest.TestCase):
@@ -24,7 +24,9 @@ class EditorAddon(unittest.TestCase):
     def test_contents_and_no_overwrite(self):
         with zipfile.ZipFile(self.package) as archive:
             self.assertEqual(sorted(archive.namelist()), ["addons/godot_dev_toolkit/" + name for name in (
-                "LICENSE", "README.md", "localization_checker.py", "plugin.cfg", "plugin.gd", "scene_doctor.py")])
+                "LICENSE", "README.md", "coop_lab.gd", "localization_checker.py", "plugin.cfg", "plugin.gd",
+                "runtime/.gdignore", "runtime/coop_tester.py", "runtime/demo/fixture.gd",
+                "runtime/demo/fixture.tscn", "runtime/demo/project.godot", "scene_doctor.py")])
         original = self.package.read_bytes()
         result = subprocess.run(self.command, cwd=self.work, capture_output=True, timeout=10)
         self.assertNotEqual(result.returncode, 0)

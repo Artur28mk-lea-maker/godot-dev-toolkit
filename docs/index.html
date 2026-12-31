@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Godot Dev Toolkit · Check scene paths and translation CSVs</title>
-<meta name="description" content="Find missing resources and translation errors in the Godot editor. Free, open source, offline. Also test co-op reconnects, saves and headless performance.">
+<title>Godot Dev Toolkit · Coop Tester</title>
+<meta name="description" content="Test real local co-op reconnects and compare retained multiplayer state from the Godot editor. Free, MIT, offline.">
 <link rel="icon" href="brand/icon.png">
 <link rel="canonical" href="https://artur28mk-lea-maker.github.io/godot-dev-toolkit/">
 <meta property="og:title" content="Godot Dev Toolkit">
-<meta property="og:description" content="Find missing scene dependencies and broken placeholders before you ship.">
+<meta property="og:description" content="Catch duplicate items and diverging state after a real localhost reconnect.">
 <meta property="og:image" content="https://artur28mk-lea-maker.github.io/godot-dev-toolkit/brand/thumbnail.png">
 <meta property="og:url" content="https://artur28mk-lea-maker.github.io/godot-dev-toolkit/">
 <style>
@@ -34,14 +34,15 @@ section{border-top:1px solid #2b3a56;padding:38px 0}li{margin:12px 0}ol{padding-
 </header>
 <div class="hero">
 <div>
-<div class="overline">EDITOR ADD-ON &nbsp; / &nbsp; v0.1.0</div>
-<h1>Catch broken paths and translations.</h1>
-<p>Find a missing texture down to the scene and line. See which translation changed a placeholder. Run both checks from <strong>Project → Tools</strong> in Godot.</p>
-<a class="cta" href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/releases/download/v0.1.0/Godot-Dev-Toolkit-Editor-0.1.0.zip">Download editor ZIP ↓</a><br>
-<small>Free · MIT · Requires Python 3.9+ on PATH<br>Tested on Windows with Godot 4.7, 4.8 and Python 3.13.</small>
+<div class="overline">EDITOR ADD-ON &nbsp; / &nbsp; v0.2.0</div>
+<h1>Catch multiplayer reconnect bugs.</h1>
+<p>Open <strong>Project → Tools → Coop Tester: Reconnect Lab</strong>, run a host and up to three clients, reconnect one player and compare their retained state. Scene and translation checks are also included.</p>
+<a class="cta" href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/raw/main/docs/downloads/Godot-Dev-Toolkit-Editor-0.2.0.zip">Download editor ZIP ↓</a><br>
+<small>Free · MIT · Requires Python 3.9+ on PATH<br>v0.2.0 clean headless editor installations checked on Linux with Godot 4.7 and 4.8.</small>
 </div>
 <aside aria-label="Sample diagnostics">
-<h3>Example findings from the bundled test projects</h3>
+<h3>Actual headless editor probe · synthetic demo</h3>
+<article><img src="brand/coop-demo.gif" width="100%" alt="Actual test results: healthy reconnect passes, injected duplicate fails, missing adapter is an error"><p>Output reformatted for readability, not an interactive editor screenshot.</p></article>
 <article>
 <b>Scene Doctor</b>
 <pre>"res://main.tscn":3 missing "res://textures/stripe.tres"</pre>
@@ -59,7 +60,7 @@ section{border-top:1px solid #2b3a56;padding:38px 0}li{margin:12px 0}ol{padding-
 <ol>
 <li>Check Python in a terminal with <code>py -3 --version</code> on Windows or <code>python3 --version</code> elsewhere.</li>
 <li>Unzip into a test project. Enable <strong>Godot Dev Toolkit</strong> in <strong>Project Settings → Plugins</strong>.</li>
-<li>Save your edits, choose a check in <strong>Project → Tools</strong> and open <strong>Output</strong>. The plugin reads files locally.</li>
+<li>Choose <strong>Project → Tools → Coop Tester: Reconnect Lab</strong>. Run the healthy built-in demo, then the duplicate-item demo. A game-specific adapter is needed for your own game. Reports stay local.</li>
 </ol>
 <a href="https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/blob/main/docs/editor-addon.md">Installation guide and limits</a>
 </section>

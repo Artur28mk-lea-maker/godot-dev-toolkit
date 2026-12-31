@@ -57,6 +57,42 @@ class LiveGodotTests(unittest.TestCase):
         for row in report["events"]:
             self.assertLessEqual(row["data"].keys(), {"event", "phase"})
 
+    def test_redacted_invalid_expect_is_harness_error_not_game_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, content, error in (
+                ("malformed", b'{"private-value":', "JSONDecodeError"),
+                ("encoding", b"\xff", "UnicodeDecodeError"),
+                ("missing", None, "FileNotFoundError"),
+            ):
+                with self.subTest(case=name):
+                    path = Path(tmp) / ("private-filename-" + name + ".json")
+                    if content is not None:
+                        path.write_bytes(content)
+                    result = subprocess.run(
+                        [sys.executable, str(ENTRY), "--godot", GODOT, "--redact",
+                         "--expect", str(path), "--report", "-"],
+                        cwd=ROOT, capture_output=True, text=True, timeout=15)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    report = json.loads(result.stdout)
+                    self.assertEqual((report["status"], report["detail"]), ("ERROR", error))
+                    self.assertTrue(report["redacted"])
+                    self.assertEqual(report["events"], [])
+                    for token in (tmp, "private-filename", "private-value", "Traceback"):
+                        self.assertNotIn(token, result.stderr + result.stdout)
+
+    def test_redacted_report_write_error_omits_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Early validation fails without starting Godot, then reporting also fails.
+            target = Path(tmp) / "private-dir" / "report.json"
+            result = subprocess.run(
+                [sys.executable, str(ENTRY), "--godot", "nonexistent-godot-for-this-test",
+                 "--redact", "--report", str(target)], cwd=ROOT,
+                capture_output=True, text=True, timeout=15)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("ERROR writing report", result.stderr)
+            for token in (tmp, "private-dir", "Traceback"):
+                self.assertNotIn(token, result.stdout + result.stderr)
+
     def test_startup_timeout_is_an_error(self):
         code, report = self.cli("--startup-timeout", "0.000001")
         self.assertEqual(code, 2)

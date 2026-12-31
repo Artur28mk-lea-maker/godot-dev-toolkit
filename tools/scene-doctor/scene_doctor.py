@@ -26,7 +26,11 @@ def inventory(root):
     pending = [root]
     count = 0
     while pending:
-        with os.scandir(pending.pop()) as entries:
+        folder = pending.pop()
+        # Match Godot import boundaries; a bundled standalone fixture is not a host resource.
+        if folder != root and (folder / ".gdignore").is_file():
+            continue
+        with os.scandir(folder) as entries:
             for entry in entries:
                 count += 1
                 if count > MAX_ENTRIES:

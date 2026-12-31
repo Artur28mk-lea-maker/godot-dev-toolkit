@@ -2,11 +2,13 @@
 
 Six offline tools for Godot developers. Reproduce a reconnect bug, check saves and translations, find broken scene paths or measure a change on the same machine. Everything runs locally without third-party Python packages. Network, benchmark and replay demos require Godot 4.
 
-**[Download editor add-on v0.1.0](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/releases/download/v0.1.0/Godot-Dev-Toolkit-Editor-0.1.0.zip)** · [Installation](docs/editor-addon.md) · [Report a bug](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/new)
+**[Download editor add-on v0.2.0 ZIP](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/raw/main/docs/downloads/Godot-Dev-Toolkit-Editor-0.2.0.zip)** · [Installation](docs/editor-addon.md) · [Report a bug](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/issues/new)
 
-Check saved scenes and translation CSVs from **Project → Tools**. Requires Python 3.9+ on PATH. Tested on Windows with Godot 4.7 and 4.8. The remaining four tools run from the command line or a game-specific integration. Use the linked add-on ZIP for installation. GitHub's source archive requires a packaging step. Bug Replay and later Scene Doctor fixes are in source, not the v0.1.0 editor ZIP.
+The install-ready ZIP is stored under `docs/downloads/` and is not GitHub’s automatic source archive.
 
-[Русский](README.ru.md) · [Roadmap and acceptance criteria](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+**Coop Tester is built into the editor.** Open **Project → Tools → Coop Tester: Reconnect Lab…** to start a host and 1–3 real clients, reconnect a player, and compare state. Try a deliberate duplicate-item failure in an empty project; bring an adapter to test your game. The ZIP also includes Scene Doctor and Localization Checker. Requires Python 3.9+ on PATH; use the editor ZIP, not GitHub’s raw source archive.
+
+[Actual headless reconnect demo (GIF)](docs/brand/coop-demo.gif) · [Русский](README.ru.md) · [Roadmap and acceptance criteria](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
 | Module | Status | What you can use |
 | --- | --- | --- |

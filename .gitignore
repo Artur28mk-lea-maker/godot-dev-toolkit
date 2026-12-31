@@ -7,6 +7,8 @@ exports/
 *.exe
 *.apk
 *.zip
+# Only verified, deliberately published editor downloads.
+!docs/downloads/Godot-Dev-Toolkit-Editor-*.zip
 
 # Python and local QA runs
 __pycache__/

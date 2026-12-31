@@ -11,7 +11,7 @@ This is the public plan, not a list of already-shipped tools. **Working MVP** ma
 | 5 | [Scene Doctor](docs/scene-doctor.md) | Development preview | Checks static paths and flags UID uncertainty. Unicode space handling verified on Linux; next, test more editor-generated declarations. |
 | 6 | [Performance Lab](docs/performance-lab.md) | Development preview | Repeated headless runs, same-machine control and an injected delay. Next, check variance on a second system. |
 
-The [optional editor add-on](docs/editor-addon.md) packages Scene Doctor and Localization Checker. Headless editor callbacks are covered on Windows. Interactive menu checks and other platforms remain open.
+The [optional editor add-on](docs/editor-addon.md) features Coop Tester first, alongside Scene Doctor and Localization Checker. The packaged install probe opens the reconnect dialog in an empty project, exercises healthy/fault cases and runs a separate opt-in, synthetic project adapter. A headless test is not an interactive click-through.
 
 ### Original acceptance criteria
 

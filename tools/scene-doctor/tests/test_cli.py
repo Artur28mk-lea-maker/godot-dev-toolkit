@@ -50,6 +50,14 @@ class SceneDoctorTests(unittest.TestCase):
         self.assertEqual(output.count("res://textures/stripe.tres"), 1)
         self.assertIn('"res://main.tscn":3 missing "res://textures/stripe.tres"', output)
 
+    def test_gdignore_hides_embedded_project_from_host(self):
+        isolated = self.project / "addons" / "tool" / "runtime"
+        nested = isolated / "demo"
+        nested.mkdir(parents=True)
+        (isolated / ".gdignore").touch()
+        (nested / "fixture.tscn").write_text('[gd_scene format=3]\n[ext_resource path="res://fixture.gd" id="1"]\n')
+        self.assertEqual(self.report(), {"files": 3, "paths_checked": 2, "findings": []})
+
     def test_nested_missing_and_repaired(self):
         asset = self.project / "textures" / "sunset.tres"
         asset.rename(asset.with_name("Sunset.tres"))

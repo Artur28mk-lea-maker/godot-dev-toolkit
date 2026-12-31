@@ -355,7 +355,7 @@ def main(argv=None):
     except Regression as exc:
         code, detail = 1, str(exc)
     except (HarnessError, OSError, ValueError, subprocess.SubprocessError, RecursionError) as exc:
-        code, detail = 2, str(exc) if not args.redact or isinstance(exc, HarnessError) else type(exc).__name
+        code, detail = 2, str(exc) if not args.redact or isinstance(exc, HarnessError) else type(exc).__name__
     except KeyboardInterrupt:
         code, detail = 130, "interrupted"
     report.update(status={0: "PASS", 1: "FAIL", 2: "ERROR", 130: "INTERRUPTED"}[code],
@@ -371,7 +371,8 @@ def main(argv=None):
                     json.dump(report, stream, indent=2, ensure_ascii=False)
                     stream.write("\n")
         except OSError as exc:
-            print(f"ERROR writing report: {exc}", file=sys.stderr)
+            diagnostic = type(exc).__name__ if args.redact else str(exc)
+            print(f"ERROR writing report: {diagnostic}", file=sys.stderr)
             return 2
     return code
 

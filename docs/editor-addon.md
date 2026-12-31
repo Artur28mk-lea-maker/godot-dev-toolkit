@@ -1,25 +1,24 @@
-# Godot Dev Toolkit editor add-on
+# Coop Tester in the Godot editor
 
-[На русском](#установка) · [Scene Doctor](scene-doctor.md) · [Localization Checker](localization-checker.md)
+[Русский](#установка) · [What the game adapter must implement](adapter.md) · [Scene Doctor](scene-doctor.md) · [Localization Checker](localization-checker.md)
 
-The optional editor plugin puts two checks under **Project → Tools**. It runs the same Python scripts as the CLI in a background thread. It starts only when you choose a check. Use a trusted checkout and Python 3.9+ on the editor's PATH (`py.exe -3` on Windows, `python3` elsewhere). Restart the editor after changing PATH.
+**Coop Tester** runs a real local host and 1–3 clients. It disconnects one player, launches a new client with that player's ID, and checks the observed state on each peer. You can try it without writing a line of game code; testing a real game requires an adapter.
 
-1. [Download the v0.1.0 editor ZIP](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/releases/download/v0.1.0/Godot-Dev-Toolkit-Editor-0.1.0.zip). To build from source instead, create the installable ZIP with `python3 scripts/package_addon.py toolkit.zip` or `py -3 scripts/package_addon.py toolkit.zip`. Use a new filename. The ZIP contains six files, including the quick start, license and both Python scripts. Copying the bare add-on source directory will omit those scripts.
-2. Extract into a test project's root. Confirm that `res://addons/godot_dev_toolkit/plugin.cfg` exists. Enable **Godot Dev Toolkit** in **Project Settings → Plugins**.
-3. Save any edits first. Run **Scene Doctor: Check Project** for static file references or **Localization Checker: Choose CSV…** for a translation table. The first locale is the reference. Check the **Output** panel for the result.
-4. Disable the plugin and remove its directory to uninstall it.
+1. [Download the v0.2.0 **editor ZIP**](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/raw/main/docs/downloads/Godot-Dev-Toolkit-Editor-0.2.0.zip). GitHub's automatic “Source code” downloads are **not** that ZIP. Building from source: run `python3 scripts/package_addon.py toolkit.zip` or `py -3 scripts/package_addon.py toolkit.zip` with a new filename.
+2. Extract into the project root; enable **Godot Dev Toolkit** in **Project Settings → Plugins**. The ZIP includes the local Python scripts and their separate synthetic Godot fixture. Requires Python 3.9+ on PATH: `py -3 --version` (Windows), `python3 --version` elsewhere. Restart the editor after changing PATH.
+3. Choose **Project → Tools → Coop Tester: Reconnect Lab… → Run reconnect test**. The healthy demo should give **PASS**. Select the duplicate-item demo and rerun; a real state mismatch should give **FAIL** at `/p1`. **ERROR** means invalid input, broken adapter or an incomplete run, not proof of a gameplay regression.
+4. To test your own project, save a trusted adapter scene and select **Current project · trusted adapter scene**. An optional baseline JSON detects even an initially incorrect state shared by all peers. See the [protocol and caveats](adapter.md). The add-on does not generate a network adapter for an arbitrary game. Use a test copy.
+5. Reports are fresh JSON files under `user://godot-dev-toolkit/reports/`, outside the source checkout. Copy the full path shown in the dialog. Redaction is enabled by default; field names may remain. The toolkit does not upload data. Only one check runs at a time. Closing the window does not cancel a run; shutting down the editor waits for worker cleanup.
+6. Also available in **Project → Tools**: Scene Doctor (saved static resource paths) and Localization Checker (select a UTF-8 translation CSV). Check the editor's **Output** for findings. To uninstall, disable the plugin and remove `addons/godot_dev_toolkit`. Delete old local reports separately if desired.
 
-One check runs at a time. The panel shows at most 8,192 characters. Use the CLI for longer results, a different reference language or machine-readable reports. Results can contain local paths, translation keys and placeholder names. Keep the output private until you have reviewed it. The plugin has no upload feature.
+### Reproduce the package check
 
-The integration test runs the packaged plugin with a temporary project in the Godot 4.7 and 4.8 headless editors on Windows. It exercises the scene check and CSV selection signal, including a deliberate mismatch. It does not automate clicking through the file chooser.
+With Python and the official Godot editor, run `python3 -B -m unittest discover -s tests -p "test_addon*.py" -v`. Set `GODOT_BIN` to the full editor executable to select a version. Set `GDT_ADDON_ZIP` to the full release ZIP path to test those exact bytes in the Coop Tester install probe. Each run starts from a new isolated project with no game scenes, imports the packaged plugin and invokes its real editor callbacks, including a positive reconnect and a deliberately failing one. A separate check exercises an opt-in synthetic game adapter. These are headless editor runs, not interactive mouse clicks.
 
 ## Установка
 
-Плагин добавляет две команды в **Проект → Инструменты**. Нужен Python 3.9 или новее в PATH, доступном редактору. В Windows используется `py.exe -3`, на других системах `python3`. После изменения PATH перезапусти редактор.
+Скачай **ZIP плагина v0.2.0** по ссылке выше, распакуй в корень проекта и включи **Godot Dev Toolkit** в настройках проекта → **Плагины**. Нужен Python 3.9+ в PATH редактора. В Windows проверь `py -3 --version`, в Linux/macOS: `python3 --version`.
 
-1. [Скачай ZIP плагина v0.1.0](https://github.com/Artur28mk-lea-maker/godot-dev-toolkit/releases/download/v0.1.0/Godot-Dev-Toolkit-Editor-0.1.0.zip). Для самостоятельной сборки в корне репозитория выполни `py -3 scripts/package_addon.py toolkit.zip` или `python3 scripts/package_addon.py toolkit.zip`. Выбери новое имя архива. В него входят оба скрипта Python, код плагина, настройки, инструкция и лицензия.
-2. Распакуй архив в корень тестового проекта и включи **Godot Dev Toolkit** в настройках проекта на вкладке плагинов.
-3. Сохрани правки на диск. **Scene Doctor: Check Project** проверит ссылки в текстовых сценах и ресурсах. **Localization Checker: Choose CSV…** проверит выбранную таблицу переводов относительно первого языка. Результат появится в панели вывода.
-4. Для удаления отключи плагин и удали папку `res://addons/godot_dev_toolkit`.
+**Проект → Инструменты → Coop Tester: Reconnect Lab…**. Выбери 2–4 участника вместе с хостом. Первый сценарий должен дать **PASS**, а демо с повторной выдачей предмета должно дать **FAIL** на поле `/p1`. **ERROR** означает, что проверка не смогла получить результат, а не что в игре обнаружен баг. При тесте своего проекта выбери сохранённую сцену-адаптер по [протоколу](adapter.md). Обычная игровая сцена сама по себе не подойдёт.
 
-Одновременно выполняется одна проверка. В панели видны первые 8192 символа. Для полного вывода используй консольные версии. В отчёте могут быть пути, ключи и имена переменных. В тесте редактора без графики в Windows проверены обе команды, включая намеренную ошибку. Выбор файла мышью не проверялся.
+Результат появится в окне тестера, а полный путь к новому JSON-отчёту в поле **Report**. Значения снимков скрыты по умолчанию, названия полей могут остаться. Перед публикацией отчёт стоит проверить.
